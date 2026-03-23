@@ -436,6 +436,120 @@ func TestContains(t *testing.T) {
 			},
 			expected: false,
 		},
+		// equal-length prefixes
+		{
+			a: &Prefix{
+				addr: IPv4FromOctets(10, 0, 0, 1),
+				len:  32,
+			},
+			b: &Prefix{
+				addr: IPv4FromOctets(10, 0, 0, 1),
+				len:  32,
+			},
+			expected: true,
+		},
+		{
+			a: &Prefix{
+				addr: IPv4FromOctets(10, 0, 0, 1),
+				len:  32,
+			},
+			b: &Prefix{
+				addr: IPv4FromOctets(10, 0, 0, 2),
+				len:  32,
+			},
+			expected: false,
+		},
+		{
+			a: &Prefix{
+				addr: IPv6FromBlocks(0x2001, 0x678, 0x1e0, 0, 0, 0, 0, 1),
+				len:  128,
+			},
+			b: &Prefix{
+				addr: IPv6FromBlocks(0x2001, 0x678, 0x1e0, 0, 0, 0, 0, 1),
+				len:  128,
+			},
+			expected: true,
+		},
+		{
+			a: &Prefix{
+				addr: IPv6FromBlocks(0x2001, 0x678, 0x1e0, 0, 0, 0, 0, 1),
+				len:  128,
+			},
+			b: &Prefix{
+				addr: IPv6FromBlocks(0x2001, 0x678, 0x1e0, 0, 0, 0, 0, 2),
+				len:  128,
+			},
+			expected: false,
+		},
+		// cross-family must always be false
+		{
+			a: &Prefix{
+				addr: IPv4FromOctets(0, 0, 0, 0),
+				len:  0,
+			},
+			b: &Prefix{
+				addr: IPv6FromBlocks(0, 0, 0, 0, 0, 0, 0, 0),
+				len:  0,
+			},
+			expected: false,
+		},
+		{
+			a: &Prefix{
+				addr: IPv6FromBlocks(0, 0, 0, 0, 0, 0, 0, 1),
+				len:  128,
+			},
+			b: &Prefix{
+				addr: IPv4FromOctets(0, 0, 0, 1),
+				len:  32,
+			},
+			expected: false,
+		},
+		// IPv6 prefix lengths 33-63 (higher word, above 32-bit boundary)
+		{
+			a: &Prefix{
+				addr: IPv6FromBlocks(0x2001, 0x678, 0, 0, 0, 0, 0, 0),
+				len:  40,
+			},
+			b: &Prefix{
+				addr: IPv6FromBlocks(0x2001, 0x679, 0, 0, 0, 0, 0, 0),
+				len:  48,
+			},
+			expected: false,
+		},
+		{
+			a: &Prefix{
+				addr: IPv6FromBlocks(0x2001, 0x678, 0, 0, 0, 0, 0, 0),
+				len:  40,
+			},
+			b: &Prefix{
+				addr: IPv6FromBlocks(0x2001, 0x678, 0x00ab, 0, 0, 0, 0, 0),
+				len:  48,
+			},
+			expected: true,
+		},
+		// IPv6 pfx.len > 64 (lower word)
+		{
+			a: &Prefix{
+				addr: IPv6FromBlocks(0x2001, 0x678, 0x1e0, 0x100, 0xAAAA, 0xBBBB, 0, 0),
+				len:  96,
+			},
+			b: &Prefix{
+				addr: IPv6FromBlocks(0x2001, 0x678, 0x1e0, 0x100, 0xAAAA, 0xBBBB, 0xCCCC, 0),
+				len:  112,
+			},
+			expected: true,
+		},
+		{
+			a: &Prefix{
+				addr: IPv6FromBlocks(0x2001, 0x678, 0x1e0, 0x100, 0xAAAA, 0xBBBB, 0, 0),
+				len:  96,
+			},
+			b: &Prefix{
+				addr: IPv6FromBlocks(0x2001, 0x678, 0x1e0, 0x100, 0xAAAA, 0xBBBC, 0, 0),
+				len:  112,
+			},
+			expected: false,
+		},
 	}
 
 	for _, test := range tests {
