@@ -141,7 +141,11 @@ func (pfx *Prefix) GetIPNet() *gonet.IPNet {
 
 // Contains checks if x is a subnet of or equal to pfx
 func (pfx *Prefix) Contains(x *Prefix) bool {
-	if x.len <= pfx.len {
+	if pfx.addr.isLegacy != x.addr.isLegacy {
+		return false
+	}
+
+	if x.len < pfx.len {
 		return false
 	}
 
@@ -160,15 +164,15 @@ func (pfx *Prefix) containsIPv4(x *Prefix) bool {
 func (pfx *Prefix) containsIPv6(x *Prefix) bool {
 	var maskHigh, maskLow uint64
 	if pfx.len <= 64 {
-		maskHigh = math.MaxUint32 << (64 - pfx.len)
-		maskLow = uint64(0)
+		maskHigh = math.MaxUint64 << (64 - pfx.len)
+		maskLow = 0
 	} else {
-		maskHigh = math.MaxUint32
-		maskLow = math.MaxUint32 << (128 - pfx.len)
+		maskHigh = math.MaxUint64
+		maskLow = math.MaxUint64 << (128 - pfx.len)
 	}
 
-	return pfx.addr.higher&maskHigh&maskHigh == x.addr.higher&maskHigh&maskHigh &&
-		pfx.addr.lower&maskHigh&maskLow == x.addr.lower&maskHigh&maskLow
+	return (pfx.addr.higher&maskHigh) == (x.addr.higher&maskHigh) &&
+		(pfx.addr.lower&maskLow) == (x.addr.lower&maskLow)
 }
 
 // Equal checks if pfx and x are equal
